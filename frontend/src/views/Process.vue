@@ -60,7 +60,7 @@
                 <span v-if="selectedItem.type === 'node'" class="detail-badge" :style="{ background: selectedItem.color }">
                   {{ selectedItem.entityType }}
                 </span>
-                <button class="detail-close" @click="closeDetailPanel">×</button>
+                <button class="detail-close" @click="closeDetailPanel" :aria-label="$t('common.close')">×</button>
               </div>
               
               <!-- 节点详情 -->
@@ -1482,6 +1482,12 @@ onUnmounted(() => {
 
 .detail-close:hover {
   color: #333;
+}
+
+.detail-close:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .detail-content {

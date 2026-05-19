@@ -540,7 +540,7 @@
             </div>
             <span class="modal-profession">{{ selectedProfile.profession }}</span>
           </div>
-          <button class="close-btn" @click="selectedProfile = null">×</button>
+          <button class="close-btn" @click="selectedProfile = null" :aria-label="$t('common.close')">×</button>
         </div>
         
         <div class="modal-body">
@@ -1897,6 +1897,12 @@ onUnmounted(() => {
 
 .close-btn:hover {
   color: #333;
+}
+
+.close-btn:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .modal-body {

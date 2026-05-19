@@ -34,7 +34,7 @@
                   <span class="detail-type-badge">{{ selectedOntologyItem.itemType === 'entity' ? 'ENTITY' : 'RELATION' }}</span>
                   <span class="detail-name">{{ selectedOntologyItem.name }}</span>
                </div>
-               <button class="close-btn" @click="selectedOntologyItem = null">×</button>
+               <button class="close-btn" @click="selectedOntologyItem = null" :aria-label="$t('common.close')">×</button>
             </div>
             <div class="detail-body">
                <div class="detail-desc">{{ selectedOntologyItem.description }}</div>
@@ -472,6 +472,12 @@ watch(() => props.systemLogs.length, () => {
 
 .close-btn:hover {
     color: #333;
+}
+
+.close-btn:focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 .detail-body {
