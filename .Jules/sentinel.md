@@ -1,0 +1,4 @@
+## 2025-01-20 - Fix Path Traversal in File Download
+**Vulnerability:** Path traversal vulnerability in file download endpoints using `send_file`. User inputs were being directly used to construct file paths or even passing dynamic parts to `os.path.dirname()` which is insufficient to prevent traversal.
+**Learning:** `send_file` can expose arbitrary files on the system if path inputs aren't completely validated. Extracting directory from tainted paths via `os.path.dirname()` is considered security theater and does not prevent the underlying issue.
+**Prevention:** Use `send_from_directory(directory, path)` where `directory` is a strictly hardcoded, trusted base path, and `path` is the dynamic user input. This ensures that the requested file is safely resolved within the trusted directory bounds and mitigates path traversal.
