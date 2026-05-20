@@ -119,7 +119,7 @@
                 </span>
                 <span class="modal-create-time">{{ formatDate(selectedProject.created_at) }} {{ formatTime(selectedProject.created_at) }}</span>
               </div>
-              <button class="modal-close" @click="closeModal">×</button>
+              <button class="modal-close" @click="closeModal" :aria-label="$t('common.close')">×</button>
             </div>
 
             <!-- 弹窗内容 -->
@@ -1133,6 +1133,11 @@ onUnmounted(() => {
 .modal-close:hover {
   background: #F3F4F6;
   color: #111827;
+}
+
+.modal-close:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 2px;
 }
 
 /* 弹窗内容 */
