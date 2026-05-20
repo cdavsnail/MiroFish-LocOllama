@@ -1,0 +1,3 @@
+## 2026-05-20 - N+1 Query Optimization in Data Enrichment
+**Learning:** In backend scripts that process bulk data (like `run_parallel_simulation.py` which enriches agent trace logs), fetching associated records (like user names for posts and comments) using isolated secondary queries within loop iterators causes severe N+1 query performance degradation due to SQLite overhead.
+**Action:** When extracting data that requires linked relationships (e.g., getting user metadata for an action item), always merge the queries using SQL `LEFT JOIN` into the primary data fetch to eliminate secondary database hits completely.
