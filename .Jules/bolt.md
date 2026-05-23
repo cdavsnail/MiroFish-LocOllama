@@ -1,0 +1,3 @@
+## 2024-05-23 - Optimize simulation database queries
+**Learning:** The simulation logger (`fetch_new_actions_from_db`) was querying the SQLite database for related content (users, posts, quotes, etc.) in a loop, resulting in a severe N+1 performance bottleneck.
+**Action:** Replaced the loop with a single SQL query utilizing `LEFT JOIN` operations to fetch all related context information up front. Used `json_valid()` and `json_extract()` built-in SQLite functions inside the SQL to safely process the JSON strings directly in the DB engine, reducing Python overhead. Always use `CASE WHEN json_valid(column) THEN json_extract(column, ...) ELSE NULL END` when extracting from JSON strings to prevent errors from malformed data.
