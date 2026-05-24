@@ -68,11 +68,9 @@ import argparse
 import asyncio
 import json
 import logging
-import multiprocessing
 import random
 import signal
 import sqlite3
-import warnings
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -684,10 +682,61 @@ def fetch_new_actions_from_db(
         
         # 使用 rowid 来追踪已处理的记录
         cursor.execute("""
-            SELECT rowid, user_id, action, info
-            FROM trace
-            WHERE rowid > ?
-            ORDER BY rowid ASC
+            SELECT
+                t.rowid, t.user_id, t.action, t.info,
+
+                -- post_info (used for LIKE_POST, DISLIKE_POST, CREATE_COMMENT)
+                p1.content as p1_content, u1.agent_id as u1_agent_id, u1.name as u1_name, u1.user_name as u1_user_name,
+
+                -- repost original info
+                p3.content as p3_content, u3.agent_id as u3_agent_id, u3.name as u3_name, u3.user_name as u3_user_name,
+
+                -- quote original info
+                p4.content as p4_content, u4.agent_id as u4_agent_id, u4.name as u4_name, u4.user_name as u4_user_name,
+
+                -- quote new post comment
+                p5.quote_content,
+
+                -- follow target name
+                u6.agent_id as u6_agent_id, u6.name as u6_name, u6.user_name as u6_user_name,
+
+                -- mute target name
+                u7.agent_id as u7_agent_id, u7.name as u7_name, u7.user_name as u7_user_name,
+
+                -- comment info
+                c.content as c_content, u8.agent_id as u8_agent_id, u8.name as u8_name, u8.user_name as u8_user_name
+
+            FROM trace t
+
+            -- post_info
+            LEFT JOIN post p1 ON p1.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.post_id') ELSE NULL END
+            LEFT JOIN user u1 ON p1.user_id = u1.user_id
+
+            -- repost original info
+            LEFT JOIN post p2 ON p2.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.new_post_id') ELSE NULL END
+            LEFT JOIN post p3 ON p3.post_id = p2.original_post_id
+            LEFT JOIN user u3 ON p3.user_id = u3.user_id
+
+            -- quote original info
+            LEFT JOIN post p4 ON p4.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.quoted_id') ELSE NULL END
+            LEFT JOIN user u4 ON p4.user_id = u4.user_id
+
+            -- quote new post comment
+            LEFT JOIN post p5 ON p5.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.new_post_id') ELSE NULL END
+
+            -- follow target name
+            LEFT JOIN follow f ON f.follow_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.follow_id') ELSE NULL END
+            LEFT JOIN user u6 ON f.followee_id = u6.user_id
+
+            -- mute target name
+            LEFT JOIN user u7 ON u7.user_id = CASE WHEN json_valid(t.info) THEN coalesce(json_extract(t.info, '$.user_id'), json_extract(t.info, '$.target_id')) ELSE NULL END
+
+            -- comment info
+            LEFT JOIN comment c ON c.comment_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.comment_id') ELSE NULL END
+            LEFT JOIN user u8 ON c.user_id = u8.user_id
+
+            WHERE t.rowid > ?
+            ORDER BY t.rowid ASC
         """, (last_rowid,))
         
         raw_actions = cursor.fetchall()
@@ -1487,7 +1536,7 @@ async def main():
     minutes_per_round = time_config.get('minutes_per_round', 30)
     config_total_rounds = (total_hours * 60) // minutes_per_round
     
-    log_manager.info(f"模拟参数:")
+    log_manager.info("模拟参数:")
     log_manager.info(f"  - 总模拟时长: {total_hours}小时")
     log_manager.info(f"  - 每轮时间: {minutes_per_round}分钟")
     log_manager.info(f"  - 配置总轮数: {config_total_rounds}")
@@ -1498,9 +1547,9 @@ async def main():
     log_manager.info(f"  - Agent数量: {len(config.get('agent_configs', []))}")
     
     log_manager.info("日志结构:")
-    log_manager.info(f"  - 主日志: simulation.log")
-    log_manager.info(f"  - Twitter动作: twitter/actions.jsonl")
-    log_manager.info(f"  - Reddit动作: reddit/actions.jsonl")
+    log_manager.info("  - 主日志: simulation.log")
+    log_manager.info("  - Twitter动作: twitter/actions.jsonl")
+    log_manager.info("  - Reddit动作: reddit/actions.jsonl")
     log_manager.info("=" * 60)
     
     start_time = datetime.now()
@@ -1575,8 +1624,8 @@ async def main():
         log_manager.info("[Reddit] 环境已关闭")
     
     log_manager.info("=" * 60)
-    log_manager.info(f"全部完成!")
-    log_manager.info(f"日志文件:")
+    log_manager.info("全部完成!")
+    log_manager.info("日志文件:")
     log_manager.info(f"  - {os.path.join(simulation_dir, 'simulation.log')}")
     log_manager.info(f"  - {os.path.join(simulation_dir, 'twitter', 'actions.jsonl')}")
     log_manager.info(f"  - {os.path.join(simulation_dir, 'reddit', 'actions.jsonl')}")
