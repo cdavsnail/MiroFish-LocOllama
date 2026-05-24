@@ -5,7 +5,7 @@ Step2: Zep实体读取与过滤、OASIS模拟准备与运行（全程自动化�
 
 import os
 import traceback
-from flask import request, jsonify, send_file
+from flask import request, jsonify, send_file, send_from_directory
 
 from . import simulation_bp
 from ..config import Config
@@ -1305,8 +1305,9 @@ def download_simulation_config(simulation_id: str):
                 "error": t('api.configFileNotFound')
             }), 404
         
-        return send_file(
-            config_path,
+        return send_from_directory(
+            manager.SIMULATION_DATA_DIR,
+            f"{simulation_id}/simulation_config.json",
             as_attachment=True,
             download_name="simulation_config.json"
         )
@@ -1357,8 +1358,9 @@ def download_simulation_script(script_name: str):
                 "error": t('api.scriptFileNotFound', name=script_name)
             }), 404
         
-        return send_file(
-            script_path,
+        return send_from_directory(
+            scripts_dir,
+            script_name,
             as_attachment=True,
             download_name=script_name
         )

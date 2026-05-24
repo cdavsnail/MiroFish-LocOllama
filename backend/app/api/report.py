@@ -6,7 +6,7 @@ Report API路由
 import os
 import traceback
 import threading
-from flask import request, jsonify, send_file
+from flask import request, jsonify, send_file, send_from_directory
 
 from . import report_bp
 from ..config import Config
@@ -426,8 +426,9 @@ def download_report(report_id: str):
                 download_name=f"{report_id}.md"
             )
         
-        return send_file(
-            md_path,
+        return send_from_directory(
+            ReportManager.REPORTS_DIR,
+            f"{report_id}/full_report.md",
             as_attachment=True,
             download_name=f"{report_id}.md"
         )
