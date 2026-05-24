@@ -5,14 +5,14 @@ Step2: Zep实体读取与过滤、OASIS模拟准备与运行（全程自动化�
 
 import os
 import traceback
-from flask import request, jsonify, send_file
+from flask import request, jsonify, send_file, send_from_directory
 
 from . import simulation_bp
 from ..config import Config
 from ..services.zep_entity_reader import ZepEntityReader
 from ..services.oasis_profile_generator import OasisProfileGenerator
 from ..services.simulation_manager import SimulationManager, SimulationStatus
-from ..services.simulation_runner import SimulationRunner, RunnerStatus
+from ..services.simulation_runner import SimulationRunner
 from ..utils.logger import get_logger
 from ..utils.locale import t, get_locale, set_locale
 from ..models.project import ProjectManager
@@ -398,9 +398,7 @@ def prepare_simulation():
         }
     """
     import threading
-    import os
     from ..models.task import TaskManager, TaskStatus
-    from ..config import Config
     
     try:
         data = request.get_json() or {}
@@ -828,7 +826,6 @@ def _get_report_id_for_simulation(simulation_id: str) -> str:
         report_id 或 None
     """
     import json
-    from datetime import datetime
     
     # reports 目录路径：backend/uploads/reports
     # __file__ 是 app/api/simulation.py，需要向上两级到 backend/
@@ -1305,8 +1302,9 @@ def download_simulation_config(simulation_id: str):
                 "error": t('api.configFileNotFound')
             }), 404
         
-        return send_file(
-            config_path,
+        return send_from_directory(
+            manager.SIMULATION_DATA_DIR,
+            f"{simulation_id}/simulation_config.json",
             as_attachment=True,
             download_name="simulation_config.json"
         )
@@ -1357,8 +1355,9 @@ def download_simulation_script(script_name: str):
                 "error": t('api.scriptFileNotFound', name=script_name)
             }), 404
         
-        return send_file(
-            script_path,
+        return send_from_directory(
+            scripts_dir,
+            script_name,
             as_attachment=True,
             download_name=script_name
         )

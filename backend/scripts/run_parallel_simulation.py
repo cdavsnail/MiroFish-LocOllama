@@ -68,11 +68,9 @@ import argparse
 import asyncio
 import json
 import logging
-import multiprocessing
 import random
 import signal
 import sqlite3
-import warnings
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -682,63 +680,136 @@ def fetch_new_actions_from_db(
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         
-        # 使用 rowid 来追踪已处理的记录（rowid 是 SQLite 的内置自增字段）
-        # 这样可以避免 created_at 格式差异问题（Twitter 用整数，Reddit 用日期时间字符串）
+        # 使用单个查询，通过 JOIN 补充所有可能需要的上下文信息，替代之前的 N+1 查询模式
         cursor.execute("""
-            SELECT rowid, user_id, action, info
-            FROM trace
-            WHERE rowid > ?
-            ORDER BY rowid ASC
+            SELECT
+                t.rowid, t.user_id, t.action, t.info,
+
+                -- post_info (used for LIKE_POST, DISLIKE_POST, CREATE_COMMENT)
+                p1.content as p1_content, u1.agent_id as u1_agent_id, u1.name as u1_name, u1.user_name as u1_user_name,
+
+                -- repost original info
+                p3.content as p3_content, u3.agent_id as u3_agent_id, u3.name as u3_name, u3.user_name as u3_user_name,
+
+                -- quote original info
+                p4.content as p4_content, u4.agent_id as u4_agent_id, u4.name as u4_name, u4.user_name as u4_user_name,
+
+                -- quote new post comment
+                p5.quote_content,
+
+                -- follow target name
+                u6.agent_id as u6_agent_id, u6.name as u6_name, u6.user_name as u6_user_name,
+
+                -- mute target name
+                u7.agent_id as u7_agent_id, u7.name as u7_name, u7.user_name as u7_user_name,
+
+                -- comment info
+                c.content as c_content, u8.agent_id as u8_agent_id, u8.name as u8_name, u8.user_name as u8_user_name
+
+            FROM trace t
+
+            -- post_info
+            LEFT JOIN post p1 ON p1.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.post_id') ELSE NULL END
+            LEFT JOIN user u1 ON p1.user_id = u1.user_id
+
+            -- repost original info
+            LEFT JOIN post p2 ON p2.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.new_post_id') ELSE NULL END
+            LEFT JOIN post p3 ON p3.post_id = p2.original_post_id
+            LEFT JOIN user u3 ON p3.user_id = u3.user_id
+
+            -- quote original info
+            LEFT JOIN post p4 ON p4.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.quoted_id') ELSE NULL END
+            LEFT JOIN user u4 ON p4.user_id = u4.user_id
+
+            -- quote new post comment
+            LEFT JOIN post p5 ON p5.post_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.new_post_id') ELSE NULL END
+
+            -- follow target name
+            LEFT JOIN follow f ON f.follow_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.follow_id') ELSE NULL END
+            LEFT JOIN user u6 ON f.followee_id = u6.user_id
+
+            -- mute target name
+            LEFT JOIN user u7 ON u7.user_id = CASE WHEN json_valid(t.info) THEN coalesce(json_extract(t.info, '$.user_id'), json_extract(t.info, '$.target_id')) ELSE NULL END
+
+            -- comment info
+            LEFT JOIN comment c ON c.comment_id = CASE WHEN json_valid(t.info) THEN json_extract(t.info, '$.comment_id') ELSE NULL END
+            LEFT JOIN user u8 ON c.user_id = u8.user_id
+
+            WHERE t.rowid > ?
+            ORDER BY t.rowid ASC
         """, (last_rowid,))
         
-        for rowid, user_id, action, info_json in cursor.fetchall():
-            # 更新最大 rowid
+        for row in cursor.fetchall():
+            rowid, user_id, action, info_json = row[0:4]
             new_last_rowid = rowid
             
-            # 过滤非核心动作
             if action in FILTERED_ACTIONS:
                 continue
-            
-            # 解析动作参数
+
             try:
                 action_args = json.loads(info_json) if info_json else {}
             except json.JSONDecodeError:
                 action_args = {}
-            
-            # 精简 action_args，只保留关键字段（保留完整内容，不截断）
+
             simplified_args = {}
-            if 'content' in action_args:
-                simplified_args['content'] = action_args['content']
-            if 'post_id' in action_args:
-                simplified_args['post_id'] = action_args['post_id']
-            if 'comment_id' in action_args:
-                simplified_args['comment_id'] = action_args['comment_id']
-            if 'quoted_id' in action_args:
-                simplified_args['quoted_id'] = action_args['quoted_id']
-            if 'new_post_id' in action_args:
-                simplified_args['new_post_id'] = action_args['new_post_id']
-            if 'follow_id' in action_args:
-                simplified_args['follow_id'] = action_args['follow_id']
-            if 'query' in action_args:
-                simplified_args['query'] = action_args['query']
-            if 'like_id' in action_args:
-                simplified_args['like_id'] = action_args['like_id']
-            if 'dislike_id' in action_args:
-                simplified_args['dislike_id'] = action_args['dislike_id']
-            
-            # 转换动作类型名称
+            for key in ['content', 'post_id', 'comment_id', 'quoted_id', 'new_post_id', 'follow_id', 'query', 'like_id', 'dislike_id']:
+                if key in action_args:
+                    simplified_args[key] = action_args[key]
+
             action_type = ACTION_TYPE_MAP.get(action, action.upper())
             
-            # 补充上下文信息（帖子内容、用户名等）
-            _enrich_action_context(cursor, action_type, simplified_args, agent_names)
-            
+            # Enrich context based on the joined columns
+            if action_type in ('LIKE_POST', 'DISLIKE_POST', 'CREATE_COMMENT'):
+                content, agent_id, name, user_name = row[4:8]
+                if content is not None:
+                    simplified_args['post_content'] = content
+                    author_name = agent_names.get(agent_id, name or user_name or '') if agent_id is not None else (name or user_name or '')
+                    simplified_args['post_author_name'] = author_name
+
+            elif action_type == 'REPOST':
+                content, agent_id, name, user_name = row[8:12]
+                if content is not None:
+                    simplified_args['original_content'] = content
+                    author_name = agent_names.get(agent_id, name or user_name or '') if agent_id is not None else (name or user_name or '')
+                    simplified_args['original_author_name'] = author_name
+
+            elif action_type == 'QUOTE_POST':
+                content, agent_id, name, user_name = row[12:16]
+                if content is not None:
+                    simplified_args['original_content'] = content
+                    author_name = agent_names.get(agent_id, name or user_name or '') if agent_id is not None else (name or user_name or '')
+                    simplified_args['original_author_name'] = author_name
+
+                quote_content = row[16]
+                if quote_content is not None:
+                    simplified_args['quote_content'] = quote_content
+
+            elif action_type == 'FOLLOW':
+                agent_id, name, user_name = row[17:20]
+                if agent_id is not None or name or user_name:
+                    target_name = agent_names.get(agent_id, name or user_name or '') if agent_id is not None else (name or user_name or '')
+                    simplified_args['target_user_name'] = target_name
+
+            elif action_type == 'MUTE':
+                agent_id, name, user_name = row[20:23]
+                if agent_id is not None or name or user_name:
+                    target_name = agent_names.get(agent_id, name or user_name or '') if agent_id is not None else (name or user_name or '')
+                    simplified_args['target_user_name'] = target_name
+
+            elif action_type in ('LIKE_COMMENT', 'DISLIKE_COMMENT'):
+                content, agent_id, name, user_name = row[23:27]
+                if content is not None:
+                    simplified_args['comment_content'] = content
+                    author_name = agent_names.get(agent_id, name or user_name or '') if agent_id is not None else (name or user_name or '')
+                    simplified_args['comment_author_name'] = author_name
+
             actions.append({
                 'agent_id': user_id,
                 'agent_name': agent_names.get(user_id, f'Agent_{user_id}'),
                 'action_type': action_type,
                 'action_args': simplified_args,
             })
-        
+
         conn.close()
     except Exception as e:
         print(f"读取数据库动作失败: {e}")
@@ -746,6 +817,8 @@ def fetch_new_actions_from_db(
     return actions, new_last_rowid
 
 
+<<<<<<< HEAD
+=======
 def _enrich_action_context(
     cursor,
     action_type: str,
@@ -977,6 +1050,7 @@ def _get_comment_info(
     return None
 
 
+>>>>>>> 8385939 (perf: optimize N+1 query in _get_post_info and _get_comment_info)
 def create_model(config: Dict[str, Any], use_boost: bool = False):
     """
     创建LLM模型
@@ -1550,7 +1624,7 @@ async def main():
     minutes_per_round = time_config.get('minutes_per_round', 30)
     config_total_rounds = (total_hours * 60) // minutes_per_round
     
-    log_manager.info(f"模拟参数:")
+    log_manager.info("模拟参数:")
     log_manager.info(f"  - 总模拟时长: {total_hours}小时")
     log_manager.info(f"  - 每轮时间: {minutes_per_round}分钟")
     log_manager.info(f"  - 配置总轮数: {config_total_rounds}")
@@ -1561,9 +1635,9 @@ async def main():
     log_manager.info(f"  - Agent数量: {len(config.get('agent_configs', []))}")
     
     log_manager.info("日志结构:")
-    log_manager.info(f"  - 主日志: simulation.log")
-    log_manager.info(f"  - Twitter动作: twitter/actions.jsonl")
-    log_manager.info(f"  - Reddit动作: reddit/actions.jsonl")
+    log_manager.info("  - 主日志: simulation.log")
+    log_manager.info("  - Twitter动作: twitter/actions.jsonl")
+    log_manager.info("  - Reddit动作: reddit/actions.jsonl")
     log_manager.info("=" * 60)
     
     start_time = datetime.now()
@@ -1638,8 +1712,8 @@ async def main():
         log_manager.info("[Reddit] 环境已关闭")
     
     log_manager.info("=" * 60)
-    log_manager.info(f"全部完成!")
-    log_manager.info(f"日志文件:")
+    log_manager.info("全部完成!")
+    log_manager.info("日志文件:")
     log_manager.info(f"  - {os.path.join(simulation_dir, 'simulation.log')}")
     log_manager.info(f"  - {os.path.join(simulation_dir, 'twitter', 'actions.jsonl')}")
     log_manager.info(f"  - {os.path.join(simulation_dir, 'reddit', 'actions.jsonl')}")
