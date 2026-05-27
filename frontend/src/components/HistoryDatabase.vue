@@ -28,6 +28,11 @@
         @mouseenter="hoveringCard = index"
         @mouseleave="hoveringCard = null"
         @click="navigateToProject(project)"
+        @keydown.enter="navigateToProject(project)"
+        @keydown.space.prevent="navigateToProject(project)"
+        role="button"
+        tabindex="0"
+        :aria-label="getSimulationTitle(project.simulation_requirement)"
       >
         <!-- 卡片头部：simulation_id 和 功能可用状态 -->
         <div class="card-header">
@@ -680,6 +685,12 @@ onUnmounted(() => {
 .project-card:hover {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   border-color: rgba(0, 0, 0, 0.4);
+  z-index: 1000 !important;
+}
+
+.project-card:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
   z-index: 1000 !important;
 }
 
