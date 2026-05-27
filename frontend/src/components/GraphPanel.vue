@@ -40,7 +40,7 @@
             </svg>
           </div>
           <span class="hint-text">{{ $t('graph.pendingContentHint') }}</span>
-          <button class="hint-close-btn" @click="dismissFinishedHint" :title="$t('graph.closeHint')">
+          <button class="hint-close-btn" @click="dismissFinishedHint" :title="$t('graph.closeHint')" :aria-label="$t('graph.closeHint')">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1084,6 +1084,12 @@ input:checked + .slider:before {
   color: #333;
 }
 
+.detail-close:focus-visible {
+  outline: 2px solid #333;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .detail-content {
   padding: 16px;
   overflow-y: auto;
@@ -1291,6 +1297,11 @@ input:checked + .slider:before {
 .hint-close-btn:hover {
   background: rgba(255, 255, 255, 0.35);
   transform: scale(1.1);
+}
+
+.hint-close-btn:focus-visible {
+  outline: 2px solid #FFF;
+  outline-offset: 2px;
 }
 
 /* Loading spinner */
