@@ -1812,30 +1812,19 @@ def get_run_status_detail(simulation_id: str):
                 }
             })
         
-        # 获取完整的动作列表
+        # 获取完整的动作列表（仅读取一次文件，然后在内存中过滤以提升性能）
         all_actions = SimulationRunner.get_all_actions(
             simulation_id=simulation_id,
             platform=platform_filter
         )
         
-        # 分平台获取动作
-        twitter_actions = SimulationRunner.get_all_actions(
-            simulation_id=simulation_id,
-            platform="twitter"
-        ) if not platform_filter or platform_filter == "twitter" else []
-        
-        reddit_actions = SimulationRunner.get_all_actions(
-            simulation_id=simulation_id,
-            platform="reddit"
-        ) if not platform_filter or platform_filter == "reddit" else []
+        # 在内存中分平台过滤动作，避免重复读取和解析 JSONL 文件
+        twitter_actions = [a for a in all_actions if a.platform == "twitter"] if not platform_filter or platform_filter == "twitter" else []
+        reddit_actions = [a for a in all_actions if a.platform == "reddit"] if not platform_filter or platform_filter == "reddit" else []
         
         # 获取当前轮次的动作（recent_actions 只展示最新一轮）
         current_round = run_state.current_round
-        recent_actions = SimulationRunner.get_all_actions(
-            simulation_id=simulation_id,
-            platform=platform_filter,
-            round_num=current_round
-        ) if current_round > 0 else []
+        recent_actions = [a for a in all_actions if a.round_num == current_round] if current_round > 0 else []
         
         # 获取基础状态信息
         result = run_state.to_dict()
