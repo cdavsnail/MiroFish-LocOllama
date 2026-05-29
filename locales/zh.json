@@ -282,7 +282,10 @@
     "errorOccurred": "抱歉，发生了错误: {error}",
     "noResponse": "无响应",
     "requestFailed": "请求失败",
-    "selectAgentFirst": "请先选择一个模拟个体"
+    "selectAgentFirst": "请先选择一个模拟个体",
+    "toggleTools": "切换工具详情",
+    "toggleProfile": "切换个人档案",
+    "sendMessage": "发送消息"
   },
   "graph": {
     "panelTitle": "Graph Relationship Visualization",
