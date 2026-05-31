@@ -266,6 +266,8 @@
     "toolQuickSearchDesc": "GraphRAG-based instant query interface with optimized indexing for fast extraction of node attributes and discrete facts",
     "toolInterviewSubAgent": "InterviewSubAgent Virtual Interview",
     "toolInterviewSubAgentDesc": "Autonomous interviews that conduct parallel multi-round dialogues with simulated individuals, collecting unstructured opinion data and psychological states",
+    "toggleToolsDetails": "Toggle tools details",
+    "toggleProfileDetails": "Toggle profile details",
     "profileBio": "Bio",
     "chatEmptyReportAgent": "Chat with Report Agent to explore report content in depth",
     "chatEmptyAgent": "Chat with simulated individuals to understand their perspectives",
