@@ -9,3 +9,6 @@
 ## 2024-05-17 - Keyboard Accessibility for History/Project Cards
 **Learning:** Custom card elements (like history or project cards) built with `div` tags lack native keyboard interactions, preventing users from accessing their modal dialogs via keyboard.
 **Action:** Always add `role="button"`, `tabindex="0"`, a dynamic descriptive `:aria-label` (e.g., using the project title), and keyboard event handlers (`@keydown.enter`, `@keydown.space.prevent`) to custom interactive cards. Include `:focus-visible` styles (e.g. `outline: 2px solid #2563EB`) to clearly indicate focus state to keyboard users.
+## 2024-05-31 - Icon-only buttons and internationalization
+**Learning:** Hardcoding English accessibility text for ARIA labels breaks accessibility for users on non-English locales (e.g. `aria-label="Toggle details"`).
+**Action:** When adding `aria-label`s to components, extract the text strings into the corresponding locale translation files (like `locales/en.json` and `locales/zh.json`) and access them securely using `$t('translation.key')` to ensure a fully inclusive, multi-language experience.

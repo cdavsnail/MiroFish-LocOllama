@@ -266,6 +266,8 @@
     "toolQuickSearchDesc": "基于 GraphRAG 的即时查询接口，优化索引效率，用于快速提取具体的节点属性与离散事实",
     "toolInterviewSubAgent": "InterviewSubAgent 虚拟访谈",
     "toolInterviewSubAgentDesc": "自主式访谈，能够并行与模拟世界中个体进行多轮对话，采集非结构化的观点数据与心理状态",
+    "toggleToolsDetails": "切换工具详情",
+    "toggleProfileDetails": "切换简介详情",
     "profileBio": "简介",
     "chatEmptyReportAgent": "与 Report Agent 对话，深入了解报告内容",
     "chatEmptyAgent": "与模拟个体对话，了解他们的观点",
