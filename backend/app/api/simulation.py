@@ -5,7 +5,7 @@ Step2: Zep实体读取与过滤、OASIS模拟准备与运行（全程自动化�
 
 import os
 import traceback
-from flask import request, jsonify, send_file, send_from_directory
+from flask import request, jsonify, send_from_directory
 
 from . import simulation_bp
 from ..config import Config
@@ -312,7 +312,7 @@ def _check_simulation_prepared(simulation_id: str) -> tuple:
         if status in prepared_statuses and config_generated:
             # 获取文件统计信息
             profiles_file = os.path.join(simulation_dir, "reddit_profiles.json")
-            config_file = os.path.join(simulation_dir, "simulation_config.json")
+            os.path.join(simulation_dir, "simulation_config.json")
             
             profiles_count = 0
             if os.path.exists(profiles_file):
@@ -911,6 +911,30 @@ def get_simulation_history():
         manager = SimulationManager()
         simulations = manager.list_simulations()[:limit]
         
+        # 预先计算 simulation_id 到最新 report_id 的映射，避免 N+1 文件读取
+        import json
+        reports_map = {}
+        reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
+        if os.path.exists(reports_dir):
+            for report_folder in os.listdir(reports_dir):
+                report_path = os.path.join(reports_dir, report_folder)
+                if not os.path.isdir(report_path):
+                    continue
+                meta_file = os.path.join(report_path, "meta.json")
+                if os.path.exists(meta_file):
+                    try:
+                        with open(meta_file, 'r', encoding='utf-8') as f:
+                            meta = json.load(f)
+                        sim_id = meta.get("simulation_id")
+                        if sim_id:
+                            reports_map.setdefault(sim_id, []).append(meta)
+                    except Exception:
+                        continue
+
+            for sim_id, reps in reports_map.items():
+                reps.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+                reports_map[sim_id] = reps[0].get("report_id")
+
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
         for sim in simulations:
@@ -955,7 +979,7 @@ def get_simulation_history():
                 sim_dict["files"] = []
             
             # 获取关联的 report_id（查找该 simulation 最新的 report）
-            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+            sim_dict["report_id"] = reports_map.get(sim.simulation_id)
             
             # 添加版本号
             sim_dict["version"] = "v1.0.2"
@@ -964,7 +988,7 @@ def get_simulation_history():
             try:
                 created_date = sim_dict.get("created_at", "")[:10]
                 sim_dict["created_date"] = created_date
-            except:
+            except Exception:
                 sim_dict["created_date"] = ""
             
             enriched_simulations.append(sim_dict)
