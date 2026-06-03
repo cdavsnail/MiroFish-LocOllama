@@ -1,0 +1,3 @@
+## 2024-12-10 - O(N) File Scanning and JSON Parsing Bottleneck in List Endpoints
+**Learning:** Found a severe bottleneck in `get_simulation_history` where iterating through hundreds of items caused repeated file system scans (`os.listdir`) and JSON parsing per item (`ProjectManager.get_project`). This resulted in an O(N) penalty that linearly degraded the endpoint response time (1.18s for 100 entries).
+**Action:** Always pre-load nested relational data (e.g. `report_map` or `projects_cache`) into hash maps before iterating over the main collection. This converts the O(N) or O(N*M) disk operations into O(1) memory lookups.
