@@ -870,6 +870,60 @@ def _get_report_id_for_simulation(simulation_id: str) -> str:
         return None
 
 
+def _build_report_map() -> dict:
+    """
+    构建 simulation_id 到最新的 report_id 的映射
+
+    遍历 reports 目录，将所有 report 按照 simulation_id 进行分组，
+    并对每个分组内的 report 按 created_at 排序，提取最新的 report_id。
+    """
+    import json
+
+    # reports 目录路径：backend/uploads/reports
+    reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
+    if not os.path.exists(reports_dir):
+        return {}
+
+    report_map = {}
+
+    try:
+        for report_folder in os.listdir(reports_dir):
+            report_path = os.path.join(reports_dir, report_folder)
+            if not os.path.isdir(report_path):
+                continue
+
+            meta_file = os.path.join(report_path, "meta.json")
+            if not os.path.exists(meta_file):
+                continue
+
+            try:
+                with open(meta_file, 'r', encoding='utf-8') as f:
+                    meta = json.load(f)
+
+                sim_id = meta.get("simulation_id")
+                if sim_id:
+                    if sim_id not in report_map:
+                        report_map[sim_id] = []
+                    report_map[sim_id].append({
+                        "report_id": meta.get("report_id"),
+                        "created_at": meta.get("created_at", "")
+                    })
+            except Exception:
+                continue
+
+        # 提取每个 simulation_id 最新的 report_id
+        final_map = {}
+        for sim_id, reports in report_map.items():
+            if reports:
+                reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+                final_map[sim_id] = reports[0].get("report_id")
+
+        return final_map
+    except Exception as e:
+        logger.warning(f"构建 report 映射失败: {e}")
+        return {}
+
+
 @simulation_bp.route('/history', methods=['GET'])
 def get_simulation_history():
     """
@@ -911,6 +965,9 @@ def get_simulation_history():
         manager = SimulationManager()
         simulations = manager.list_simulations()[:limit]
         
+        # ⚡ Bolt: Fetch report map once instead of N times to avoid N+1 file I/O bottleneck
+        report_map = _build_report_map()
+
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
         for sim in simulations:
@@ -955,7 +1012,7 @@ def get_simulation_history():
                 sim_dict["files"] = []
             
             # 获取关联的 report_id（查找该 simulation 最新的 report）
-            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+            sim_dict["report_id"] = report_map.get(sim.simulation_id)
             
             # 添加版本号
             sim_dict["version"] = "v1.0.2"
