@@ -909,45 +909,64 @@ class SimulationRunner:
             完整的动作列表（按时间戳排序，新的在前）
         """
         sim_dir = os.path.join(cls.RUN_STATE_DIR, simulation_id)
-        actions = []
         
-        # 读取 Twitter 动作文件（根据文件路径自动设置 platform 为 twitter）
-        twitter_actions_log = os.path.join(sim_dir, "twitter", "actions.jsonl")
-        if not platform or platform == "twitter":
+        # 尝试从 flask.g 获取请求级缓存以避免同一请求中多次读取文件 (O(N) file I/O)
+        actions = None
+        try:
+            from flask import has_request_context, g
+            if has_request_context():
+                cache_key = f"_sim_actions_{simulation_id}"
+                if hasattr(g, cache_key):
+                    actions = getattr(g, cache_key)
+        except ImportError:
+            pass
+
+        if actions is None:
+            actions = []
+
+            # 读取 Twitter 动作文件（根据文件路径自动设置 platform 为 twitter）
+            twitter_actions_log = os.path.join(sim_dir, "twitter", "actions.jsonl")
             actions.extend(cls._read_actions_from_file(
                 twitter_actions_log,
-                default_platform="twitter",  # 自动填充 platform 字段
-                platform_filter=platform,
-                agent_id=agent_id, 
-                round_num=round_num
+                default_platform="twitter"
             ))
-        
-        # 读取 Reddit 动作文件（根据文件路径自动设置 platform 为 reddit）
-        reddit_actions_log = os.path.join(sim_dir, "reddit", "actions.jsonl")
-        if not platform or platform == "reddit":
+
+            # 读取 Reddit 动作文件（根据文件路径自动设置 platform 为 reddit）
+            reddit_actions_log = os.path.join(sim_dir, "reddit", "actions.jsonl")
             actions.extend(cls._read_actions_from_file(
                 reddit_actions_log,
-                default_platform="reddit",  # 自动填充 platform 字段
-                platform_filter=platform,
-                agent_id=agent_id,
-                round_num=round_num
+                default_platform="reddit"
             ))
-        
-        # 如果分平台文件不存在，尝试读取旧的单一文件格式
-        if not actions:
-            actions_log = os.path.join(sim_dir, "actions.jsonl")
-            actions = cls._read_actions_from_file(
-                actions_log,
-                default_platform=None,  # 旧格式文件中应该有 platform 字段
-                platform_filter=platform,
-                agent_id=agent_id,
-                round_num=round_num
-            )
-        
-        # 按时间戳排序（新的在前）
-        actions.sort(key=lambda x: x.timestamp, reverse=True)
-        
-        return actions
+
+            # 如果分平台文件不存在，尝试读取旧的单一文件格式
+            if not actions:
+                actions_log = os.path.join(sim_dir, "actions.jsonl")
+                actions = cls._read_actions_from_file(
+                    actions_log,
+                    default_platform=None
+                )
+
+            # 按时间戳排序（新的在前）
+            actions.sort(key=lambda x: x.timestamp, reverse=True)
+
+            # 存入缓存
+            try:
+                from flask import has_request_context, g
+                if has_request_context():
+                    setattr(g, f"_sim_actions_{simulation_id}", actions)
+            except ImportError:
+                pass
+
+        # 基于完整数据进行内存过滤
+        filtered_actions = actions
+        if platform:
+            filtered_actions = [a for a in filtered_actions if a.platform == platform]
+        if agent_id is not None:
+            filtered_actions = [a for a in filtered_actions if a.agent_id == agent_id]
+        if round_num is not None:
+            filtered_actions = [a for a in filtered_actions if a.round_num == round_num]
+
+        return filtered_actions
     
     @classmethod
     def get_actions(
