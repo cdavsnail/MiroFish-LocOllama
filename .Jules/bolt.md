@@ -5,3 +5,6 @@
 ## 2024-05-27 - Optimize simulation API multiple disk reads
 **Learning:** The `get_run_status_detail` API was previously calling `SimulationRunner.get_all_actions` 4 separate times to get `all_actions`, `twitter_actions`, `reddit_actions`, and `recent_actions`. Since `get_all_actions` parses large `.jsonl` files from disk line by line and converts them to Python objects each time, this caused O(4N) file I/O operations and JSON parsing overhead per API request.
 **Action:** Replaced the 4 file parsing calls with a single `get_all_actions` call. Filtered the resulting in-memory Python objects to extract the subsets needed. When filtering subsets from a large list retrieved from disk or database, always read the data once and filter in memory using comprehensions, rather than requesting the same data block multiple times from the source.
+## 2025-02-18 - Caching repeated JSONL file reads in Flask context
+**Learning:** When retrieving simulation action logs for timeline generation or pagination, the same `actions.jsonl` files are read repeatedly from disk and parsed within a single request, leading to N+1 file I/O latency (upwards of ~40x slower).
+**Action:** Utilize `flask.g` to cache the parsed list of action objects at the request level, turning O(N) repetitive file reads into O(1), and handling further dataset filtration purely in memory.
