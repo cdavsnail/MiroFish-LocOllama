@@ -5,3 +5,7 @@
 ## 2024-05-27 - Optimize simulation API multiple disk reads
 **Learning:** The `get_run_status_detail` API was previously calling `SimulationRunner.get_all_actions` 4 separate times to get `all_actions`, `twitter_actions`, `reddit_actions`, and `recent_actions`. Since `get_all_actions` parses large `.jsonl` files from disk line by line and converts them to Python objects each time, this caused O(4N) file I/O operations and JSON parsing overhead per API request.
 **Action:** Replaced the 4 file parsing calls with a single `get_all_actions` call. Filtered the resulting in-memory Python objects to extract the subsets needed. When filtering subsets from a large list retrieved from disk or database, always read the data once and filter in memory using comprehensions, rather than requesting the same data block multiple times from the source.
+
+## 2024-05-24 - [Fix N+1 file I/O bottleneck]
+**Learning:** In local-first architectures that heavily rely on file storage rather than databases (e.g. for retrieving simulations and reports), iterating through lists of items and performing individual disk reads and JSON parsing per item causes severe N+1 performance bottlenecks.
+**Action:** When working with iterating items to combine disparate data structures, always pre-load and cache related data (e.g., using a `reports_map` built by scanning the directory once, or caching file reads using a dictionary mapping) prior to the loop.
