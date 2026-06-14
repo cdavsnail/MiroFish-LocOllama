@@ -9,3 +9,7 @@
 ## 2024-05-17 - Keyboard Accessibility for History/Project Cards
 **Learning:** Custom card elements (like history or project cards) built with `div` tags lack native keyboard interactions, preventing users from accessing their modal dialogs via keyboard.
 **Action:** Always add `role="button"`, `tabindex="0"`, a dynamic descriptive `:aria-label` (e.g., using the project title), and keyboard event handlers (`@keydown.enter`, `@keydown.space.prevent`) to custom interactive cards. Include `:focus-visible` styles (e.g. `outline: 2px solid #2563EB`) to clearly indicate focus state to keyboard users.
+
+## 2026-06-14 - Accessible Collapsible Toggle Buttons
+**Learning:** Custom toggle buttons (e.g., collapsable cards or dropdowns) using purely decorative icon SVG markers often fail to communicate their state to screen readers and can introduce confusing redundant elements in the accessibility tree.
+**Action:** Always add an `aria-expanded` boolean attribute bound to the toggle's active state, ensure a descriptive `aria-label` exists, and add `aria-hidden="true"` to purely decorative internal SVGs to streamline the screen reader experience.

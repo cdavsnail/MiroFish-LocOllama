@@ -15,6 +15,7 @@
     "unknownError": "Unknown error",
     "none": "None",
     "close": "Close",
+  "toggleExpand": "Toggle expand",
     "back": "Back",
     "next": "Next",
     "retry": "Retry",
