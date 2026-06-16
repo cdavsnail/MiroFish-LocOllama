@@ -5,7 +5,7 @@ Step2: Zep实体读取与过滤、OASIS模拟准备与运行（全程自动化�
 
 import os
 import traceback
-from flask import request, jsonify, send_file, send_from_directory
+from flask import request, jsonify, send_from_directory
 
 from . import simulation_bp
 from ..config import Config
@@ -911,6 +911,13 @@ def get_simulation_history():
         manager = SimulationManager()
         simulations = manager.list_simulations()[:limit]
         
+
+
+        # --- BOLT OPTIMIZATION: Pre-load Projects Map ---
+        # Instead of calling ProjectManager.get_project(sim.project_id) inside the loop,
+        # which performs a file read and JSON parse per simulation.
+        projects_map = {}
+
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
         for sim in simulations:
@@ -945,7 +952,10 @@ def get_simulation_history():
                 sim_dict["total_rounds"] = recommended_rounds
             
             # 获取关联项目的文件列表（最多3个）
-            project = ProjectManager.get_project(sim.project_id)
+            if sim.project_id not in projects_map:
+                projects_map[sim.project_id] = ProjectManager.get_project(sim.project_id)
+            project = projects_map[sim.project_id]
+
             if project and hasattr(project, 'files') and project.files:
                 sim_dict["files"] = [
                     {"filename": f.get("filename", "未知文件")} 
