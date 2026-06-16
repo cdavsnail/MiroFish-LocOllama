@@ -23,7 +23,10 @@
     "minutes": "分钟",
     "rounds": "轮",
     "items": "个",
-    "files": "个文件"
+    "files": "个文件",
+    "send": "发送",
+    "refresh": "刷新",
+    "sendMessage": "发送消息"
   },
   "meta": {
     "title": "MiroFish - 预测万物",
@@ -75,7 +78,13 @@
     "layoutGraph": "图谱",
     "layoutSplit": "双栏",
     "layoutWorkbench": "工作台",
-    "stepNames": ["图谱构建", "环境搭建", "开始模拟", "报告生成", "深度互动"]
+    "stepNames": [
+      "图谱构建",
+      "环境搭建",
+      "开始模拟",
+      "报告生成",
+      "深度互动"
+    ]
   },
   "step1": {
     "ontologyGeneration": "本体生成",
@@ -282,7 +291,13 @@
     "errorOccurred": "抱歉，发生了错误: {error}",
     "noResponse": "无响应",
     "requestFailed": "请求失败",
-    "selectAgentFirst": "请先选择一个模拟个体"
+    "selectAgentFirst": "请先选择一个模拟个体",
+    "expandDetails": "展开详情",
+    "collapseDetails": "收起详情",
+    "expandTools": "展开工具",
+    "collapseTools": "收起工具",
+    "expandProfile": "展开资料",
+    "collapseProfile": "收起资料"
   },
   "graph": {
     "panelTitle": "Graph Relationship Visualization",
