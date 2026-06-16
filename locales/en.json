@@ -23,7 +23,10 @@
     "minutes": "minutes",
     "rounds": "rounds",
     "items": "items",
-    "files": "files"
+    "files": "files",
+    "send": "Send",
+    "refresh": "Refresh",
+    "sendMessage": "Send Message"
   },
   "meta": {
     "title": "MiroFish - Predict Everything",
@@ -75,7 +78,13 @@
     "layoutGraph": "Graph",
     "layoutSplit": "Split",
     "layoutWorkbench": "Workbench",
-    "stepNames": ["Graph Build", "Env Setup", "Run Simulation", "Report Generation", "Deep Interaction"]
+    "stepNames": [
+      "Graph Build",
+      "Env Setup",
+      "Run Simulation",
+      "Report Generation",
+      "Deep Interaction"
+    ]
   },
   "step1": {
     "ontologyGeneration": "Ontology Generation",
@@ -282,7 +291,13 @@
     "errorOccurred": "Sorry, an error occurred: {error}",
     "noResponse": "No response",
     "requestFailed": "Request failed",
-    "selectAgentFirst": "Please select a simulated individual first"
+    "selectAgentFirst": "Please select a simulated individual first",
+    "expandDetails": "Expand Details",
+    "collapseDetails": "Collapse Details",
+    "expandTools": "Expand tools",
+    "collapseTools": "Collapse tools",
+    "expandProfile": "Expand profile",
+    "collapseProfile": "Collapse profile"
   },
   "graph": {
     "panelTitle": "Graph Relationship Visualization",
