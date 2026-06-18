@@ -911,6 +911,42 @@ def get_simulation_history():
         manager = SimulationManager()
         simulations = manager.list_simulations()[:limit]
         
+        # 预先加载 report_id 映射
+        import json
+        reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
+        reports_map = {}
+        if os.path.exists(reports_dir):
+            for report_folder in os.listdir(reports_dir):
+                report_path = os.path.join(reports_dir, report_folder)
+                if not os.path.isdir(report_path):
+                    continue
+
+                meta_file = os.path.join(report_path, "meta.json")
+                if not os.path.exists(meta_file):
+                    continue
+
+                try:
+                    with open(meta_file, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
+
+                    sim_id = meta.get("simulation_id")
+                    if sim_id:
+                        if sim_id not in reports_map:
+                            reports_map[sim_id] = []
+                        reports_map[sim_id].append({
+                            "report_id": meta.get("report_id"),
+                            "created_at": meta.get("created_at", "")
+                        })
+                except Exception:
+                    continue
+
+            # 按创建时间倒序排序
+            for sim_id in reports_map:
+                reports_map[sim_id].sort(key=lambda x: x.get("created_at", ""), reverse=True)
+
+        # 预先设置 project_cache 避免循环内重复读取文件
+        project_cache = {}
+
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
         for sim in simulations:
@@ -945,7 +981,11 @@ def get_simulation_history():
                 sim_dict["total_rounds"] = recommended_rounds
             
             # 获取关联项目的文件列表（最多3个）
-            project = ProjectManager.get_project(sim.project_id)
+            project_id = sim.project_id
+            if project_id not in project_cache:
+                project_cache[project_id] = ProjectManager.get_project(project_id)
+            project = project_cache[project_id]
+
             if project and hasattr(project, 'files') and project.files:
                 sim_dict["files"] = [
                     {"filename": f.get("filename", "未知文件")} 
@@ -954,8 +994,11 @@ def get_simulation_history():
             else:
                 sim_dict["files"] = []
             
-            # 获取关联的 report_id（查找该 simulation 最新的 report）
-            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+            # 获取关联的 report_id（通过预先构建的映射字典）
+            if sim.simulation_id in reports_map and reports_map[sim.simulation_id]:
+                sim_dict["report_id"] = reports_map[sim.simulation_id][0].get("report_id")
+            else:
+                sim_dict["report_id"] = None
             
             # 添加版本号
             sim_dict["version"] = "v1.0.2"
