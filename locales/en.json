@@ -255,6 +255,8 @@
     "chatWithReportAgent": "Chat with Report Agent",
     "chatWithAgent": "Chat with any individual in the world",
     "selectChatTarget": "Select chat target",
+    "toggleDetails": "Toggle details",
+    "sendMessage": "Send message",
     "sendSurvey": "Send survey to the world",
     "reportAgentChat": "Report Agent - Chat",
     "reportAgentDesc": "A conversational version of the report generation agent with access to 4 professional tools and MiroFish's complete memory",
