@@ -33,11 +33,11 @@
               <span class="stat-divider">|</span>
             </template>
             <div class="action-buttons">
-                <button class="action-btn" @click="refreshGraph" :disabled="graphLoading" title="刷新图谱">
-                  <span class="icon-refresh" :class="{ 'spinning': graphLoading }">↻</span>
+                <button class="action-btn" @click="refreshGraph" :disabled="graphLoading" title="刷新图谱" :aria-label="$t('graph.refreshGraph')">
+                  <span class="icon-refresh" :class="{ 'spinning': graphLoading }" aria-hidden="true">↻</span>
                 </button>
-                <button class="action-btn" @click="toggleFullScreen" :title="isFullScreen ? '退出全屏' : '全屏显示'">
-                  <span class="icon-fullscreen">{{ isFullScreen ? '↙' : '↗' }}</span>
+                <button class="action-btn" @click="toggleFullScreen" :title="isFullScreen ? '退出全屏' : '全屏显示'" :aria-label="$t('graph.toggleMaximize')">
+                  <span class="icon-fullscreen" aria-hidden="true">{{ isFullScreen ? '↙' : '↗' }}</span>
                 </button>
             </div>
           </div>
@@ -60,7 +60,7 @@
                 <span v-if="selectedItem.type === 'node'" class="detail-badge" :style="{ background: selectedItem.color }">
                   {{ selectedItem.entityType }}
                 </span>
-                <button class="detail-close" @click="closeDetailPanel">×</button>
+                <button class="detail-close" @click="closeDetailPanel" :aria-label="$t('common.close')">×</button>
               </div>
               
               <!-- 节点详情 -->
