@@ -1,8 +1,7 @@
 import os
 import pytest
 import tempfile
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 import sys
 
 # Mock ALL potentially missing dependencies BEFORE they are imported via 'app'
