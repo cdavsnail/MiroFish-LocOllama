@@ -6,8 +6,7 @@ from unittest.mock import patch, MagicMock
 from app.services.simulation_manager import (
     SimulationManager,
     SimulationState,
-    SimulationStatus,
-    PlatformType
+    SimulationStatus
 )
 
 @pytest.fixture
