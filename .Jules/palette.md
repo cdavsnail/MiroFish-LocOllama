@@ -9,3 +9,6 @@
 ## 2024-05-17 - Keyboard Accessibility for History/Project Cards
 **Learning:** Custom card elements (like history or project cards) built with `div` tags lack native keyboard interactions, preventing users from accessing their modal dialogs via keyboard.
 **Action:** Always add `role="button"`, `tabindex="0"`, a dynamic descriptive `:aria-label` (e.g., using the project title), and keyboard event handlers (`@keydown.enter`, `@keydown.space.prevent`) to custom interactive cards. Include `:focus-visible` styles (e.g. `outline: 2px solid #2563EB`) to clearly indicate focus state to keyboard users.
+## 2024-06-24 - Accessibility improvements for toggle buttons
+**Learning:** Icon-only toggle buttons require `aria-expanded` and `aria-label` for screen readers to convey their state.
+**Action:** Add `aria-expanded` and `aria-label` binding to `button.tools-card-toggle` and `button.profile-card-toggle` in Step5Interaction.vue, and other similar icon-only buttons. Add `aria-hidden='true'` to the decorative SVG inside them.
