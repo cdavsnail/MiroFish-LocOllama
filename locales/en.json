@@ -267,6 +267,8 @@
     "toolInterviewSubAgent": "InterviewSubAgent Virtual Interview",
     "toolInterviewSubAgentDesc": "Autonomous interviews that conduct parallel multi-round dialogues with simulated individuals, collecting unstructured opinion data and psychological states",
     "profileBio": "Bio",
+    "toggleTools": "Toggle tools detail",
+    "toggleProfile": "Toggle full profile",
     "chatEmptyReportAgent": "Chat with Report Agent to explore report content in depth",
     "chatEmptyAgent": "Chat with simulated individuals to understand their perspectives",
     "chatInputPlaceholder": "Type your question...",

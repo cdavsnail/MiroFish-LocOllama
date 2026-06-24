@@ -267,6 +267,8 @@
     "toolInterviewSubAgent": "InterviewSubAgent 虚拟访谈",
     "toolInterviewSubAgentDesc": "自主式访谈，能够并行与模拟世界中个体进行多轮对话，采集非结构化的观点数据与心理状态",
     "profileBio": "简介",
+    "toggleTools": "切换工具详情",
+    "toggleProfile": "切换完整配置",
     "chatEmptyReportAgent": "与 Report Agent 对话，深入了解报告内容",
     "chatEmptyAgent": "与模拟个体对话，了解他们的观点",
     "chatInputPlaceholder": "输入您的问题...",
