@@ -812,7 +812,7 @@ def list_simulations():
         }), 500
 
 
-def _get_report_id_for_simulation(simulation_id: str) -> str:
+def _get_report_id_for_simulation(simulation_id: str, report_cache: dict = None) -> str:
     """
     获取 simulation 对应的最新 report_id
     
@@ -821,18 +821,67 @@ def _get_report_id_for_simulation(simulation_id: str) -> str:
     
     Args:
         simulation_id: 模拟ID
+        report_cache: 可选的缓存字典，用于避免重复遍历整个 reports 目录
         
     Returns:
         report_id 或 None
     """
     import json
     
+    # 如果提供了 cache，且已经存在结果，直接返回
+    if report_cache is not None and report_cache.get('_initialized'):
+        return report_cache.get(simulation_id)
+
     # reports 目录路径：backend/uploads/reports
     # __file__ 是 app/api/simulation.py，需要向上两级到 backend/
     reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
     if not os.path.exists(reports_dir):
+        if report_cache is not None:
+            report_cache['_initialized'] = True
         return None
-    
+
+    # 如果提供了 cache 并且它是空的（还没初始化），我们一次性扫描并填充它
+    if report_cache is not None and not report_cache.get('_initialized'):
+        report_cache['_initialized'] = True
+        try:
+            temp_cache = {}  # sim_id -> list of reports
+            for report_folder in os.listdir(reports_dir):
+                report_path = os.path.join(reports_dir, report_folder)
+                if not os.path.isdir(report_path):
+                    continue
+
+                meta_file = os.path.join(report_path, "meta.json")
+                if not os.path.exists(meta_file):
+                    continue
+
+                try:
+                    with open(meta_file, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
+
+                    sim_id = meta.get("simulation_id")
+                    if sim_id:
+                        if sim_id not in temp_cache:
+                            temp_cache[sim_id] = []
+                        temp_cache[sim_id].append({
+                            "report_id": meta.get("report_id"),
+                            "created_at": meta.get("created_at", ""),
+                            "status": meta.get("status", "")
+                        })
+                except Exception:
+                    continue
+
+            # 为每个 sim_id 选取最新的 report_id
+            for sim_id, reports in temp_cache.items():
+                reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+                report_cache[sim_id] = reports[0].get("report_id")
+
+            return report_cache.get(simulation_id)
+
+        except Exception as e:
+            logger.warning(f"初始化 report cache 失败: {e}")
+            # 失败后退到正常逻辑
+
+    # 原有的单次查询逻辑
     matching_reports = []
     
     try:
@@ -911,6 +960,10 @@ def get_simulation_history():
         manager = SimulationManager()
         simulations = manager.list_simulations()[:limit]
         
+        # 使用本地缓存字典避免 N+1 文件 I/O 性能问题
+        project_cache = {}
+        report_cache = {}
+
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
         for sim in simulations:
@@ -944,8 +997,11 @@ def get_simulation_history():
                 sim_dict["runner_status"] = "idle"
                 sim_dict["total_rounds"] = recommended_rounds
             
-            # 获取关联项目的文件列表（最多3个）
-            project = ProjectManager.get_project(sim.project_id)
+            # 获取关联项目的文件列表（最多3个），使用缓存避免重复读取磁盘
+            if sim.project_id not in project_cache:
+                project_cache[sim.project_id] = ProjectManager.get_project(sim.project_id)
+
+            project = project_cache[sim.project_id]
             if project and hasattr(project, 'files') and project.files:
                 sim_dict["files"] = [
                     {"filename": f.get("filename", "未知文件")} 
@@ -954,8 +1010,8 @@ def get_simulation_history():
             else:
                 sim_dict["files"] = []
             
-            # 获取关联的 report_id（查找该 simulation 最新的 report）
-            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+            # 获取关联的 report_id（查找该 simulation 最新的 report），使用缓存避免 O(N*M) 目录遍历
+            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id, report_cache=report_cache)
             
             # 添加版本号
             sim_dict["version"] = "v1.0.2"
