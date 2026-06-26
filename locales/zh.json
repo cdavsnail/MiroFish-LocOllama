@@ -5,6 +5,8 @@
     "loading": "加载中...",
     "error": "错误",
     "success": "成功",
+    "send": "发送",
+    "toggleDetails": "切换详情",
     "completed": "已完成",
     "processing": "生成中",
     "pending": "等待",

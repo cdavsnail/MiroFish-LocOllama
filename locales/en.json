@@ -5,6 +5,8 @@
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
+    "send": "Send",
+    "toggleDetails": "Toggle details",
     "completed": "Completed",
     "processing": "Generating",
     "pending": "Pending",
