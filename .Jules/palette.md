@@ -9,3 +9,7 @@
 ## 2024-05-17 - Keyboard Accessibility for History/Project Cards
 **Learning:** Custom card elements (like history or project cards) built with `div` tags lack native keyboard interactions, preventing users from accessing their modal dialogs via keyboard.
 **Action:** Always add `role="button"`, `tabindex="0"`, a dynamic descriptive `:aria-label` (e.g., using the project title), and keyboard event handlers (`@keydown.enter`, `@keydown.space.prevent`) to custom interactive cards. Include `:focus-visible` styles (e.g. `outline: 2px solid #2563EB`) to clearly indicate focus state to keyboard users.
+
+## 2024-05-18 - Keyboard Accessibility for Clickable Spans
+**Learning:** Custom interactive span elements used as clickable tags lack inherent keyboard interactivity and focus visibility in Vue/HTML.
+**Action:** Always add `role="button"`, `tabindex="0"`, appropriate `aria-label`, and keyboard event handlers (`@keydown.enter`, `@keydown.space.prevent`) to custom interactive spans to ensure they are accessible via keyboard navigation. Include `:focus-visible` styles to indicate focus state.
