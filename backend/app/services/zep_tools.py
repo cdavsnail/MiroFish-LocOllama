@@ -1506,12 +1506,13 @@ class ZepToolsService:
         """加载模拟的Agent人设文件"""
         import os
         import csv
+        from ..config import Config
         
+        if '..' in simulation_id or '/' in simulation_id or '\\' in simulation_id:
+            return []
+
         # 构建人设文件路径
-        sim_dir = os.path.join(
-            os.path.dirname(__file__), 
-            f'../../uploads/simulations/{simulation_id}'
-        )
+        sim_dir = os.path.join(Config.OASIS_SIMULATION_DATA_DIR, simulation_id)
         
         profiles = []
         
