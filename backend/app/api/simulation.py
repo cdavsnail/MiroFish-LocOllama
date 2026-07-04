@@ -812,7 +812,7 @@ def list_simulations():
         }), 500
 
 
-def _get_report_id_for_simulation(simulation_id: str) -> str:
+def _get_report_id_for_simulation(simulation_id: str, report_map: dict = None, scan_state: dict = None) -> str:
     """
     获取 simulation 对应的最新 report_id
     
@@ -821,12 +821,21 @@ def _get_report_id_for_simulation(simulation_id: str) -> str:
     
     Args:
         simulation_id: 模拟ID
+        report_map: 可选的本地缓存字典，用于存储每个 simulation_id 对应的 report 列表
+        scan_state: 可选的字典，记录目录是否已经扫描过，例如 {'fully_scanned': True}
         
     Returns:
         report_id 或 None
     """
     import json
     
+    if scan_state and scan_state.get('fully_scanned') and report_map is not None:
+        matching_reports = report_map.get(simulation_id, [])
+        if not matching_reports:
+            return None
+        matching_reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+        return matching_reports[0].get("report_id")
+
     # reports 目录路径：backend/uploads/reports
     # __file__ 是 app/api/simulation.py，需要向上两级到 backend/
     reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
@@ -849,15 +858,26 @@ def _get_report_id_for_simulation(simulation_id: str) -> str:
                 with open(meta_file, 'r', encoding='utf-8') as f:
                     meta = json.load(f)
                 
-                if meta.get("simulation_id") == simulation_id:
-                    matching_reports.append({
-                        "report_id": meta.get("report_id"),
-                        "created_at": meta.get("created_at", ""),
-                        "status": meta.get("status", "")
-                    })
+                sim_id = meta.get("simulation_id")
+                report_info = {
+                    "report_id": meta.get("report_id"),
+                    "created_at": meta.get("created_at", ""),
+                    "status": meta.get("status", "")
+                }
+
+                if sim_id == simulation_id:
+                    matching_reports.append(report_info)
+
+                if report_map is not None:
+                    if sim_id not in report_map:
+                        report_map[sim_id] = []
+                    report_map[sim_id].append(report_info)
             except Exception:
                 continue
         
+        if scan_state is not None:
+            scan_state['fully_scanned'] = True
+
         if not matching_reports:
             return None
         
@@ -913,6 +933,9 @@ def get_simulation_history():
         
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
+        report_map = {}
+        scan_state = {'fully_scanned': False}
+        project_cache = {}
         for sim in simulations:
             sim_dict = sim.to_dict()
             
@@ -945,7 +968,10 @@ def get_simulation_history():
                 sim_dict["total_rounds"] = recommended_rounds
             
             # 获取关联项目的文件列表（最多3个）
-            project = ProjectManager.get_project(sim.project_id)
+            if sim.project_id not in project_cache:
+                project_cache[sim.project_id] = ProjectManager.get_project(sim.project_id)
+            project = project_cache[sim.project_id]
+
             if project and hasattr(project, 'files') and project.files:
                 sim_dict["files"] = [
                     {"filename": f.get("filename", "未知文件")} 
@@ -955,7 +981,7 @@ def get_simulation_history():
                 sim_dict["files"] = []
             
             # 获取关联的 report_id（查找该 simulation 最新的 report）
-            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id, report_map=report_map, scan_state=scan_state)
             
             # 添加版本号
             sim_dict["version"] = "v1.0.2"
