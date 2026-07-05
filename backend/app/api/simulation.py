@@ -905,12 +905,51 @@ def get_simulation_history():
             "count": 7
         }
     """
+    import json
     try:
         limit = request.args.get('limit', 20, type=int)
         
         manager = SimulationManager()
         simulations = manager.list_simulations()[:limit]
         
+        # 本地缓存以避免 N+1 查询
+        project_cache = {}
+        report_cache = {}
+        _reports_scanned = False
+
+        def _get_report_id(sim_id: str) -> str:
+            nonlocal _reports_scanned
+            if not _reports_scanned:
+                reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
+                if os.path.exists(reports_dir):
+                    for report_folder in os.listdir(reports_dir):
+                        report_path = os.path.join(reports_dir, report_folder)
+                        if not os.path.isdir(report_path):
+                            continue
+                        meta_file = os.path.join(report_path, "meta.json")
+                        if not os.path.exists(meta_file):
+                            continue
+                        try:
+                            with open(meta_file, 'r', encoding='utf-8') as f:
+                                meta = json.load(f)
+                            sim = meta.get("simulation_id")
+                            if sim:
+                                if sim not in report_cache:
+                                    report_cache[sim] = []
+                                report_cache[sim].append({
+                                    "report_id": meta.get("report_id"),
+                                    "created_at": meta.get("created_at", "")
+                                })
+                        except Exception:
+                            continue
+                _reports_scanned = True
+
+            reports = report_cache.get(sim_id)
+            if not reports:
+                return None
+            reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+            return reports[0].get("report_id")
+
         # 增强模拟数据，只从 Simulation 文件读取
         enriched_simulations = []
         for sim in simulations:
@@ -945,7 +984,10 @@ def get_simulation_history():
                 sim_dict["total_rounds"] = recommended_rounds
             
             # 获取关联项目的文件列表（最多3个）
-            project = ProjectManager.get_project(sim.project_id)
+            if sim.project_id not in project_cache:
+                project_cache[sim.project_id] = ProjectManager.get_project(sim.project_id)
+            project = project_cache[sim.project_id]
+
             if project and hasattr(project, 'files') and project.files:
                 sim_dict["files"] = [
                     {"filename": f.get("filename", "未知文件")} 
@@ -955,7 +997,7 @@ def get_simulation_history():
                 sim_dict["files"] = []
             
             # 获取关联的 report_id（查找该 simulation 最新的 report）
-            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+            sim_dict["report_id"] = _get_report_id(sim.simulation_id)
             
             # 添加版本号
             sim_dict["version"] = "v1.0.2"
