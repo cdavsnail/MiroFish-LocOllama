@@ -1,0 +1,209 @@
+<<<<<<< SEARCH
+def _get_report_id_for_simulation(simulation_id: str) -> str:
+    """
+    获取 simulation 对应的最新 report_id
+
+    遍历 reports 目录，找出 simulation_id 匹配的 report，
+    如果有多个则返回最新的（按 created_at 排序）
+
+    Args:
+        simulation_id: 模拟ID
+
+    Returns:
+        report_id 或 None
+    """
+    import json
+
+    # reports 目录路径：backend/uploads/reports
+    # __file__ 是 app/api/simulation.py，需要向上两级到 backend/
+    reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
+    if not os.path.exists(reports_dir):
+        return None
+
+    matching_reports = []
+
+    try:
+        for report_folder in os.listdir(reports_dir):
+            report_path = os.path.join(reports_dir, report_folder)
+            if not os.path.isdir(report_path):
+                continue
+
+            meta_file = os.path.join(report_path, "meta.json")
+            if not os.path.exists(meta_file):
+                continue
+
+            try:
+                with open(meta_file, 'r', encoding='utf-8') as f:
+                    meta = json.load(f)
+
+                if meta.get("simulation_id") == simulation_id:
+                    matching_reports.append({
+                        "report_id": meta.get("report_id"),
+                        "created_at": meta.get("created_at", ""),
+                        "status": meta.get("status", "")
+                    })
+            except Exception:
+                continue
+
+        if not matching_reports:
+            return None
+
+        # 按创建时间倒序排序，返回最新的
+        matching_reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+        return matching_reports[0].get("report_id")
+
+    except Exception as e:
+        logger.warning(f"查找 simulation {simulation_id} 的 report 失败: {e}")
+        return None
+=======
+def _get_report_id_for_simulation(simulation_id: str, report_cache: dict = None, cache_marker: dict = None) -> str:
+    """
+    获取 simulation 对应的最新 report_id
+
+    遍历 reports 目录，找出 simulation_id 匹配的 report，
+    如果有多个则返回最新的（按 created_at 排序）
+
+    Args:
+        simulation_id: 模拟ID
+        report_cache: 可选的本地缓存字典，用于避免 O(N*M) 目录扫描
+        cache_marker: 追踪缓存是否已完全构建的标记字典
+
+    Returns:
+        report_id 或 None
+    """
+    # 检查是否已经完全扫描并建立了缓存
+    if cache_marker is not None and cache_marker.get('_fully_scanned'):
+        return report_cache.get(simulation_id)
+
+    import json
+
+    # reports 目录路径：backend/uploads/reports
+    # __file__ 是 app/api/simulation.py，需要向上两级到 backend/
+    reports_dir = os.path.join(os.path.dirname(__file__), '../../uploads/reports')
+    if not os.path.exists(reports_dir):
+        return None
+
+    # 如果提供了缓存标记但还没扫描，则进行一次性全量扫描
+    if cache_marker is not None and not cache_marker.get('_fully_scanned'):
+        sim_reports = {}
+        try:
+            for report_folder in os.listdir(reports_dir):
+                report_path = os.path.join(reports_dir, report_folder)
+                if not os.path.isdir(report_path):
+                    continue
+
+                meta_file = os.path.join(report_path, "meta.json")
+                if not os.path.exists(meta_file):
+                    continue
+
+                try:
+                    with open(meta_file, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
+
+                    sim_id = meta.get("simulation_id")
+                    if sim_id:
+                        if sim_id not in sim_reports:
+                            sim_reports[sim_id] = []
+                        sim_reports[sim_id].append({
+                            "report_id": meta.get("report_id"),
+                            "created_at": meta.get("created_at", "")
+                        })
+                except Exception:
+                    continue
+
+            # 为每个 simulation 找出最新的 report_id 并存入缓存
+            for sim_id, reports in sim_reports.items():
+                reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+                if report_cache is not None:
+                    report_cache[sim_id] = reports[0].get("report_id")
+
+            # 标记为已完全扫描，避免下次重复扫描
+            cache_marker['_fully_scanned'] = True
+            return report_cache.get(simulation_id) if report_cache is not None else None
+
+        except Exception as e:
+            logger.warning(f"扫描 reports 目录建缓存失败: {e}")
+            return None
+
+    # 单次查找逻辑（未使用缓存时）
+    matching_reports = []
+
+    try:
+        for report_folder in os.listdir(reports_dir):
+            report_path = os.path.join(reports_dir, report_folder)
+            if not os.path.isdir(report_path):
+                continue
+
+            meta_file = os.path.join(report_path, "meta.json")
+            if not os.path.exists(meta_file):
+                continue
+
+            try:
+                with open(meta_file, 'r', encoding='utf-8') as f:
+                    meta = json.load(f)
+
+                if meta.get("simulation_id") == simulation_id:
+                    matching_reports.append({
+                        "report_id": meta.get("report_id"),
+                        "created_at": meta.get("created_at", ""),
+                        "status": meta.get("status", "")
+                    })
+            except Exception:
+                continue
+
+        if not matching_reports:
+            return None
+
+        # 按创建时间倒序排序，返回最新的
+        matching_reports.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+        return matching_reports[0].get("report_id")
+
+    except Exception as e:
+        logger.warning(f"查找 simulation {simulation_id} 的 report 失败: {e}")
+        return None
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        manager = SimulationManager()
+        simulations = manager.list_simulations()[:limit]
+
+        # 增强模拟数据，只从 Simulation 文件读取
+        enriched_simulations = []
+        for sim in simulations:
+            sim_dict = sim.to_dict()
+=======
+        manager = SimulationManager()
+        simulations = manager.list_simulations()[:limit]
+
+        # 局部缓存以避免循环中的 N+1 和 O(N*M) 文件 I/O
+        project_cache = {}
+        report_cache = {}
+        report_cache_marker = {"_fully_scanned": False}
+
+        # 增强模拟数据，只从 Simulation 文件读取
+        enriched_simulations = []
+        for sim in simulations:
+            sim_dict = sim.to_dict()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            # 获取关联项目的文件列表（最多3个）
+            project = ProjectManager.get_project(sim.project_id)
+            if project and hasattr(project, 'files') and project.files:
+=======
+            # 获取关联项目的文件列表（最多3个），使用本地字典缓存避免重复读取
+            if sim.project_id not in project_cache:
+                project_cache[sim.project_id] = ProjectManager.get_project(sim.project_id)
+            project = project_cache[sim.project_id]
+
+            if project and hasattr(project, 'files') and project.files:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            # 获取关联的 report_id（查找该 simulation 最新的 report）
+            sim_dict["report_id"] = _get_report_id_for_simulation(sim.simulation_id)
+=======
+            # 获取关联的 report_id（查找该 simulation 最新的 report），使用缓存避免 O(N*M) 目录扫描
+            sim_dict["report_id"] = _get_report_id_for_simulation(
+                sim.simulation_id,
+                report_cache=report_cache,
+                cache_marker=report_cache_marker
+            )
+>>>>>>> REPLACE
