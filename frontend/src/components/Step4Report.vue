@@ -28,7 +28,16 @@
                 'is-pending': !isSectionCompleted(idx + 1) && currentSectionIndex !== idx + 1
               }"
             >
-              <div class="section-header-row" @click="toggleSectionCollapse(idx)" :class="{ 'clickable': isSectionCompleted(idx + 1) }">
+              <div
+                class="section-header-row focus-visible:ring-2"
+                @click="toggleSectionCollapse(idx)"
+                :class="{ 'clickable': isSectionCompleted(idx + 1) }"
+                :role="isSectionCompleted(idx + 1) ? 'button' : undefined"
+                :tabindex="isSectionCompleted(idx + 1) ? 0 : undefined"
+                :aria-expanded="isSectionCompleted(idx + 1) ? !collapsedSections.has(idx) : undefined"
+                @keydown.enter="isSectionCompleted(idx + 1) && toggleSectionCollapse(idx)"
+                @keydown.space.prevent="isSectionCompleted(idx + 1) && toggleSectionCollapse(idx)"
+              >
                 <span class="section-number">{{ String(idx + 1).padStart(2, '0') }}</span>
                 <h3 class="section-title">{{ section.title }}</h3>
                 <svg 
@@ -41,6 +50,7 @@
                   fill="none" 
                   stroke="currentColor" 
                   stroke-width="2"
+                  aria-hidden="true"
                 >
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -161,7 +171,16 @@
                 </div>
                 
                 <!-- Action Body - Different for each type -->
-                <div class="timeline-body" :class="{ 'collapsed': isLogCollapsed(log) }" @click="toggleLogExpand(log)">
+                <div
+                  class="timeline-body focus-visible:ring-2"
+                  :class="{ 'collapsed': isLogCollapsed(log) }"
+                  @click="toggleLogExpand(log)"
+                  role="button"
+                  tabindex="0"
+                  :aria-expanded="!isLogCollapsed(log)"
+                  @keydown.enter="toggleLogExpand(log)"
+                  @keydown.space.prevent="toggleLogExpand(log)"
+                >
                   
                   <!-- Report Start -->
                   <template v-if="log.action === 'report_start'">
