@@ -5,3 +5,6 @@
 ## 2024-05-27 - Optimize simulation API multiple disk reads
 **Learning:** The `get_run_status_detail` API was previously calling `SimulationRunner.get_all_actions` 4 separate times to get `all_actions`, `twitter_actions`, `reddit_actions`, and `recent_actions`. Since `get_all_actions` parses large `.jsonl` files from disk line by line and converts them to Python objects each time, this caused O(4N) file I/O operations and JSON parsing overhead per API request.
 **Action:** Replaced the 4 file parsing calls with a single `get_all_actions` call. Filtered the resulting in-memory Python objects to extract the subsets needed. When filtering subsets from a large list retrieved from disk or database, always read the data once and filter in memory using comprehensions, rather than requesting the same data block multiple times from the source.
+## 2025-01-20 - Optimize simulation history fetching with local caching
+**Learning:** The `get_simulation_history` endpoint exhibited an $O(N 	imes M)$ file reading anti-pattern because it called `_get_report_id_for_simulation` (which scans the entire reports directory) and `ProjectManager.get_project` inside a loop over simulations.
+**Action:** Use a local dictionary cache outside the loop for disparate file collections to ensure O(N+M) complexity, but do so judiciously and safely fall back if the cache is missing.
