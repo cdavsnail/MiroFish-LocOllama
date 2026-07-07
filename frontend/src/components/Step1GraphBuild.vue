@@ -82,6 +82,11 @@
                 :key="entity.name" 
                 class="entity-tag clickable"
                 @click="selectOntologyItem(entity, 'entity')"
+                @keydown.enter="selectOntologyItem(entity, 'entity')"
+                @keydown.space.prevent="selectOntologyItem(entity, 'entity')"
+                role="button"
+                tabindex="0"
+                :aria-label="`View details for entity type ${entity.name}`"
               >
                 {{ entity.name }}
               </span>
@@ -97,6 +102,11 @@
                 :key="rel.name" 
                 class="entity-tag clickable"
                 @click="selectOntologyItem(rel, 'relation')"
+                @keydown.enter="selectOntologyItem(rel, 'relation')"
+                @keydown.space.prevent="selectOntologyItem(rel, 'relation')"
+                role="button"
+                tabindex="0"
+                :aria-label="`View details for relation type ${rel.name}`"
               >
                 {{ rel.name }}
               </span>
@@ -407,6 +417,11 @@ watch(() => props.systemLogs.length, () => {
 .entity-tag.clickable:hover {
     background: #E0E0E0;
     border-color: #CCC;
+}
+
+.entity-tag.clickable:focus-visible {
+    outline: 2px solid #333;
+    outline-offset: 2px;
 }
 
 /* Ontology Detail Overlay */
