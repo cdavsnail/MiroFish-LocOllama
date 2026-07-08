@@ -5,3 +5,6 @@
 ## 2024-05-27 - Optimize simulation API multiple disk reads
 **Learning:** The `get_run_status_detail` API was previously calling `SimulationRunner.get_all_actions` 4 separate times to get `all_actions`, `twitter_actions`, `reddit_actions`, and `recent_actions`. Since `get_all_actions` parses large `.jsonl` files from disk line by line and converts them to Python objects each time, this caused O(4N) file I/O operations and JSON parsing overhead per API request.
 **Action:** Replaced the 4 file parsing calls with a single `get_all_actions` call. Filtered the resulting in-memory Python objects to extract the subsets needed. When filtering subsets from a large list retrieved from disk or database, always read the data once and filter in memory using comprehensions, rather than requesting the same data block multiple times from the source.
+## 2025-01-08 - Optimize simulation history API with memoization
+**Learning:** In get_simulation_history, calling `_get_report_id_for_simulation` inside the loop causes O(N*M) report directory scans per API request.
+**Action:** Use a local cache dictionary and cache flag passed down into helper methods. Scan the directory once, cache the data mapping simulation IDs to report IDs, and set a `_fully_scanned` marker to true. Use these in-memory dictionaries during iterations to resolve the performance bottleneck.
